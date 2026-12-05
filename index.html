@@ -18,6 +18,15 @@ h1,h2{font-size:clamp(44px,min(6.25vw,11vh),120px)}
 .cards{gap:min(1.55vw,2vh)}
 .brand{margin-top:min(5vw,5vh)}
 }
+/* Keep section headings below the fixed navigation, without revealing the preceding section. */
+@media(min-width:761px){
+section:not(.hero) .section-label{top:calc(86px + clamp(14px,1.35vw,26px)*1.2)}
+section:not(.hero){padding-top:max(clamp(75px,7vw,135px),160px)}
+}
+@media(min-width:761px) and (min-aspect-ratio:16/10){
+section:not(.hero){padding-top:calc(clamp(80px,12vh,130px) + 48px)}
+.about:not(.hero){padding-top:calc(clamp(110px,16vh,155px) + 66px)}
+}
 </style></head><body>
 <header><nav aria-label="Main navigation"><a href="#home" class="active">Home</a><a href="#about">About Us</a><a href="#games">Our Games</a><a href="#contact">Contact Us</a></nav></header>
 <main><section id="home" class="hero"><div class="two"><img class="logo" src="logo.png" alt="White Deer Games logo"><div><h1>White Deer<br>Games</h1><div class="accent"></div><p>Game studio that creates modern and captivating mobile games.</p></div></div></section>
