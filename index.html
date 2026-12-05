@@ -35,9 +35,11 @@ section.contact:not(.hero) .section-label{top:calc(72px + clamp(14px,1.35vw,26px
 .card small::selection{background:#26b7a5;color:#07110e}
 @media(min-width:761px){.contact .cards{transform:translateX(-2.1vw)}.contact .orbits i{left:73.4%}.contact{background-position:calc(50% - 2.1vw) center}}
 @media(min-width:761px){.about h2,.about hr,.about .two{transform:translateY(calc(-1 * clamp(12px,3.5vh,30px)))}}
+.hero .fluid-cursor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;opacity:.85;mix-blend-mode:screen}
+@media(prefers-reduced-motion:reduce),(pointer:coarse){.hero .fluid-cursor{display:none}}
 </style></head><body>
 <header><nav aria-label="Main navigation"><a href="#home" class="active">Home</a><a href="#about">About Us</a><a href="#games">Our Games</a><a href="#contact">Contact Us</a></nav></header>
-<main><section id="home" class="hero"><div class="two"><img class="logo" src="logo-transparent.png" alt="White Deer Games logo"><div><h1>White Deer<br>Games</h1><div class="accent"></div><p>Game studio that creates modern and captivating mobile games.</p></div></div></section>
+<main><section id="home" class="hero"><canvas class="fluid-cursor" aria-hidden="true"></canvas><div class="two"><img class="logo" src="logo-transparent.png" alt="White Deer Games logo"><div><h1>White Deer<br>Games</h1><div class="accent"></div><p>Game studio that creates modern and captivating mobile games.</p></div></div></section>
 <section id="about" class="about"><div class="section-label">ABOUT US</div><h2>We turn ideas<br><span class="teal">into games</span></h2><hr><div class="two"><p>We are White Deer Games, a Ukrainian indie game studio founded in 2025, dedicated to creating modern and captivating mobile games. Our studio specializes in developing 2D and 3D games in the Casual, Puzzle, and Simulation genres.
 
 We focus on creating games with simple yet deep gameplay, engaging mechanics, and a memorable visual style.</p><p>We combine creativity with modern technology to make every project more than just a game — an adventure that players want to return to.
@@ -64,4 +66,27 @@ document.querySelectorAll('.contact .card').forEach(card=>{
     if(selection&&!selection.isCollapsed&&card.contains(selection.anchorNode))e.preventDefault();
   });
 });
+
+(() => {
+ const hero=document.querySelector('#home'),canvas=hero.querySelector('canvas'), ctx=canvas.getContext('2d');
+ if(!ctx||matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(pointer: coarse)').matches)return;
+ let W=160,H=90,N=0,u,v,d,ut,vt,dt,pressure,div,pt,img,last=null,raf=0,visible=true,energy=0;
+ function reset(){H=Math.max(50,Math.min(160,Math.round(W*hero.clientHeight/hero.clientWidth)));N=W*H;canvas.width=W;canvas.height=H;[u,v,d,ut,vt,dt,pressure,div,pt]=Array.from({length:9},()=>new Float32Array(N));img=ctx.createImageData(W,H);last=null;}
+ function sample(a,x,y){x=Math.max(0,Math.min(W-1.001,x));y=Math.max(0,Math.min(H-1.001,y));let ix=Math.floor(x),iy=Math.floor(y),f=x-ix,g=y-iy,k=iy*W+ix;return (a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+W]*(1-f)+a[k+W+1]*f)*g;}
+ function step(){
+ raf=0;if(!visible||energy<.015){ctx.clearRect(0,0,W,H);return;}
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let k=y*W+x;div[k]=-.5*(u[k+1]-u[k-1]+v[k+W]-v[k-W]);pressure[k]=0;}
+ for(let j=0;j<8;j++){for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let k=y*W+x;pt[k]=(div[k]+pressure[k-1]+pressure[k+1]+pressure[k-W]+pressure[k+W])*.25;}[pressure,pt]=[pt,pressure];}
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){let k=y*W+x;u[k]-=.5*(pressure[k+1]-pressure[k-1]);v[k]-=.5*(pressure[k+W]-pressure[k-W]);}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let k=y*W+x,xx=x-u[k],yy=y-v[k];ut[k]=sample(u,xx,yy)*.965;vt[k]=sample(v,xx,yy)*.965;dt[k]=sample(d,xx,yy)*.971;}
+ [u,ut]=[ut,u];[v,vt]=[vt,v];[d,dt]=[dt,d];
+ for(let k=0;k<N;k++){let a=Math.min(1,d[k]*.8),p=k*4;img.data[p]=Math.round(10+35*a);img.data[p+1]=Math.round(100+105*a);img.data[p+2]=Math.round(85+95*a);img.data[p+3]=Math.round(190*a);}
+ ctx.putImageData(img,0,0);energy*=.971;raf=requestAnimationFrame(step);
+ }
+ function splat(x,y,dx,dy){let radius=5;for(let j=Math.max(1,Math.floor(y-radius*2));j<Math.min(H-1,y+radius*2);j++)for(let i=Math.max(1,Math.floor(x-radius*2));i<Math.min(W-1,x+radius*2);i++){let xx=i-x,yy=j-y,k=j*W+i,f=Math.exp(-(xx*xx+yy*yy)/(radius*radius*.58));d[k]=Math.min(1.5,d[k]+f*.42);u[k]+=f*(dx*.48-yy*.09);v[k]+=f*(dy*.48+xx*.09);}energy=1;if(!raf&&visible)raf=requestAnimationFrame(step);}
+ reset();new ResizeObserver(reset).observe(hero);
+ hero.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return;let r=hero.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(last){let dx=x-last.x,dy=y-last.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2));for(let i=1;i<=n;i++)splat(last.x+dx*i/n,last.y+dy*i/n,Math.max(-5,Math.min(5,dx)),Math.max(-5,Math.min(5,dy)));}else splat(x,y,0,0);last={x,y};});
+ hero.addEventListener('pointerleave',()=>{last=null;});
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible){last=null;if(raf)cancelAnimationFrame(raf);raf=0;energy=0;reset();}}).observe(hero);
+})();
 </script></body></html>
